@@ -16,7 +16,8 @@
 #
 #    Import section
 
-import sys, traceback
+import sys
+import dmTraceback as traceback  # the stdlib module, vendored: CE's IronPython has none
 import re
 import clr
 import System
