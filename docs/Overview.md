@@ -88,6 +88,8 @@ The plugin also adds three rules for smart lists, under **User Scripts**. They g
 
 Cover variants (#1A, #1B, ...) are kept apart from the plain issue even when they share its ComicVine id, and a black and white edition only matches other black and white copies.
 
+A one-page book tagged `Art` is cover art (a variant cover filed under the issue's series and number, for example), not a copy of the issue, so it is never grouped with anything. A longer book tagged `Art` is still matched as usual.
+
 A scan of a print copy and the digital release of the same issue are not duplicates. The custom value `Medium` (`Physical` or `Digital`, set by a Data Manager rule) keeps them apart, in the manager and in the first two rules. A book with no `Medium` can match either kind, but never links a scan to a digital copy.
 
 For the other views, use ComicRack's own **Custom Value** rule with the name `Medium`: *is* `Physical` for scans only, *is* `Digital` for digital releases only, and *is* left empty for books whose medium is unknown.
