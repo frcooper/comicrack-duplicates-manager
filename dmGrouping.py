@@ -25,8 +25,9 @@
 # custom value Medium (Physical or Digital, set by the Data Manager rule) keeps
 # them in separate groups. A comic with no Medium can join either side, but never
 # links a Physical copy to a Digital one.
-# A book tagged Art (a lone cover image, such as a variant cover filed under the
-# issue's series and number) is not a copy of the issue and is never grouped.
+# A one-page book tagged Art is a lone cover image (a variant cover filed under
+# the issue's series and number, say), not a copy of the issue, and is never
+# grouped. The tag alone isn't enough: a full issue can carry it too.
 
 import re
 
@@ -74,8 +75,12 @@ def _medium(comic):
 
 
 def _art(comic):
-    '''True for a book tagged Art: cover art, not an issue.'''
-    tags = '%s' % (getattr(comic[-1], 'Tags', None) or '')
+    '''True for cover art: a one-page book tagged Art. A page count of 0 means
+    ComicRack hasn't counted the pages yet, so it doesn't count as one page.'''
+    book = comic[-1]
+    if getattr(book, 'PageCount', 0) != 1:
+        return False
+    tags = '%s' % (getattr(book, 'Tags', None) or '')
     return 'art' in [t.strip().lower() for t in tags.split(',')]
 
 
