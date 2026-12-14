@@ -8,8 +8,9 @@ from dmGrouping import find_dupe_groups  # noqa: E402
 
 
 class Book(object):
-    def __init__(self, title, bw='Unknown', medium=None):
+    def __init__(self, title, bw='Unknown', medium=None, tags=''):
         self.Title = title
+        self.Tags = tags
         self.BlackAndWhite = bw
         self.medium = medium
 
@@ -17,12 +18,12 @@ class Book(object):
         return self.medium if key == 'Medium' else None
 
 
-def comic(series, number, cvdb='', name=None, title='', bw='Unknown', medium=None):
+def comic(series, number, cvdb='', name=None, title='', bw='Unknown', medium=None, tags=''):
     # Same layout as the tuples ProcessDuplicates builds (constants.py):
     # SERIES, NUMBER, VOLUME, FILENAME, PAGECOUNT, FILESIZE, ID, CVDB_ID,
     # FILEPATH, TAGS, NOTES, FILETYPE, SCAN, BOOK
     name = name or '%s %s %s' % (series, number, cvdb)
-    return (series, number, '', name, 20, 1.0, name, cvdb, name, '', '', 'cbz', '', Book(title, bw, medium))
+    return (series, number, '', name, 20, 1.0, name, cvdb, name, '', '', 'cbz', '', Book(title, bw, medium, tags))
 
 
 def names(groups):
@@ -131,6 +132,25 @@ class FindDupeGroupsTest(unittest.TestCase):
 
     def test_unknown_medium_groups_as_before(self):
         groups = find_dupe_groups([comic('x', '1', name='a', medium=''), comic('x', '1', name='b')])
+        self.assertEqual(names(groups), [['a', 'b']])
+
+
+    def test_cover_art_is_never_grouped(self):
+        groups = find_dupe_groups([
+            comic('wonder woman', '71', name='art', tags='Art', medium='Digital'),
+            comic('wonder woman', '71', name='strip', medium='Digital'),
+        ])
+        self.assertEqual(groups, [])
+
+    def test_cover_art_with_the_issue_id_is_never_grouped(self):
+        groups = find_dupe_groups([
+            comic('wonder woman', '71', '7', 'art', tags='Variant, art'),
+            comic('wonder woman', '71', '7', 'a'), comic('wonder woman', '71', '', 'b'),
+        ])
+        self.assertEqual(names(groups), [['a', 'b']])
+
+    def test_tag_must_be_art_exactly(self):
+        groups = find_dupe_groups([comic('x', '1', name='a', tags='Artbook'), comic('x', '1', name='b')])
         self.assertEqual(names(groups), [['a', 'b']])
 
 

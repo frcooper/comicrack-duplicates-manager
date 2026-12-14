@@ -25,6 +25,8 @@
 # custom value Medium (Physical or Digital, set by the Data Manager rule) keeps
 # them in separate groups. A comic with no Medium can join either side, but never
 # links a Physical copy to a Digital one.
+# A book tagged Art (a lone cover image, such as a variant cover filed under the
+# issue's series and number) is not a copy of the issue and is never grouped.
 
 import re
 
@@ -69,6 +71,12 @@ def _medium(comic):
     get = getattr(comic[-1], 'GetCustomValue', None)
     value = get('Medium') if get else None
     return ('%s' % (value or '')).strip().lower()
+
+
+def _art(comic):
+    '''True for a book tagged Art: cover art, not an issue.'''
+    tags = '%s' % (getattr(comic[-1], 'Tags', None) or '')
+    return 'art' in [t.strip().lower() for t in tags.split(',')]
 
 
 def _name_key(comic, series_index, number_index):
@@ -122,6 +130,8 @@ def find_dupe_groups(comics, series_index=SERIES, number_index=NUMBER, cvdb_inde
     by_id = {}
     by_name = {}
     for i, comic in enumerate(comics):
+        if _art(comic):
+            continue
         if ids[i]:
             key = (ids[i], _variant(comic[number_index]), _bw(comic))
             by_id.setdefault(key, []).append(i)
