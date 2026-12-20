@@ -275,7 +275,7 @@ def ProcessDuplicates(books, logfile, dupesdirectory):
         t_group = group[:]
 
         logfile.write('\n= PROCESSING GROUP_____\n')
-        logfile.write('= '+ t_group[0][SERIES] + ' #'+str(t_group[0][NUMBER])+'\n')
+        logfile.write('= '+ t_group[0][SERIES] + ' #'+ToString(t_group[0][NUMBER])+'\n')
         
         i_rules = 0
         
