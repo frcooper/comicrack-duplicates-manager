@@ -30,6 +30,7 @@ from System.Windows.Forms import DialogResult, MessageBox, MessageBoxButtons, Me
 
 
 from itertools import groupby
+from dmFiles import drop_missing
 from dmGrouping import find_dupe_groups
 from dmPaths import dupes_directory
 from dmBookWrapper import *
@@ -205,6 +206,14 @@ def ProcessDuplicates(books, logfile, dupesdirectory):
         # Same ComicVine id, or same series and number (see dmGrouping.py)
         dupe_groups = find_dupe_groups(comiclist, SERIES, NUMBER, CVDB_ID)
 
+        # Comics whose file is gone must not compete with the copies that exist
+        dupe_groups, missing = drop_missing(dupe_groups, FILEPATH, File.Exists,
+                                            lambda comics: find_dupe_groups(comics, SERIES, NUMBER, CVDB_ID))
+        if missing:
+            logfile.write('Skipped '+str(len(missing))+' ecomics because their file is missing (they stay in the library):\n')
+            for comic in missing:
+                logfile.write('\tMISSING... '+comic[FILEPATH]+'\n')
+
         logfile.write('Found '+str(len(dupe_groups)) +' groups of dupes, with a total of '+ str(sum(len(g) for g in dupe_groups))+ ' ecomics.\n')
         if options["verbose"]:
                 for group in dupe_groups:
@@ -300,7 +309,7 @@ def ProcessDuplicates(books, logfile, dupesdirectory):
 
 #### End report
     if options["summary"]:
-        MessageBox.Show('Script execution completed correctly on: '+ str(len(books))+ ' books.\n - '+str(len(dupe_groups))+' duplicated groups processed.\n - '+str(len(new_groups))+' duplicated groups remain.\n - '+str(remain_comics)+' comics remain', 'Success', MessageBoxButtons.OK, MessageBoxIcon.Information)
+        MessageBox.Show('Script execution completed correctly on: '+ str(len(books))+ ' books.\n - '+str(len(missing))+' skipped because their file is missing (see the log).\n - '+str(len(dupe_groups))+' duplicated groups processed.\n - '+str(len(new_groups))+' duplicated groups remain.\n - '+str(remain_comics)+' comics remain', 'Success', MessageBoxButtons.OK, MessageBoxIcon.Information)
     logfile.write('\n\n\n\ ########################################################### \n\n\n')
     logfile.write('Script execution completed correctly on: '+ str(len(books))+ ' books.\n'+str(len(dupe_groups))+' duplicated groups processed.\n'+str(len(new_groups))+' duplicated groups remain..\n'+str(remain_comics)+' comics remain')
 

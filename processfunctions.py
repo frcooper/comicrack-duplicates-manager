@@ -27,6 +27,7 @@ from System.Windows.Forms import DialogResult, MessageBox, MessageBoxButtons, Me
 
 from itertools import groupby
 from dmBookWrapper import *
+from dmFiles import FILELESS, free_name
 from utilsbycory import *
 
 from constants import *
@@ -637,48 +638,43 @@ def deletecomics(options, cr, deletelist, logfile):
                 return
     
     for comic in deletelist:
-        
-        if options["movefiles"]: 
-            fullpath = Path.Combine(dupesdirectory, comic[FILENAME])
-        
-           #Check if the file currently exists at all
-           
-            if comic[FILENAME]!='Fileless' and File.Exists(comic[FILEPATH]):
-              #If the book is already in the location we don't have to do anything
-              if fullpath == comic[FILEPATH]:
-                 
-                #print "books path is the same"
-                logfile.write("\n\nSkipped moving book " + comic[FILEPATH] + " because it is already located at the calculated path")
-                dmCleanDirectories(DirectoryInfo(path))
-                
-            if comic[FILENAME]!='Fileless' and not File.Exists(fullpath):
-                try:
-                    File.Move(comic[FILEPATH], fullpath)
-                    comic[BOOK].FilePath = fullpath            #update new file path
-                except Exception, ex:
-                        MessageBox.Show('ERROR: '+ str(ex)+ "while trying to move " + comic[FILENAME], 'MOVE ERROR', MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
-                        logfile.write('ERROR: '+str(ex)+'\n')
-            else:
-                logfile.write('WARNING: '+comic[FILENAME]+' could not be moved\n')
-             
-            logfile.write('---MOVED... '+ comic[FILENAME]+'\n')
-        
+
+        # A comic that could not be moved stays in the library, so its file isn't forgotten
+        if options["movefiles"] and comic[FILENAME] != FILELESS and not movecomic(comic, dupesdirectory, logfile):
+            logfile.write('---KEPT IN LIBRARY... '+ comic[FILENAME]+'\n')
+            continue
+
         if options["removefromlib"]:
             try:
                 cr.App.RemoveBook(comic[BOOK])
                 logfile.write('---REMOVED FROM LIBRARY... '+ comic[FILENAME]+'\n')
-            except:        
+            except:
                 logfile.write('---COULD NOT REMOVE FROM LIBRARY... '+ comic[FILENAME]+'\n')
-            
-            
+
+
     return
-            
-            
-def dmCleanDirectories(directory):
-    #Driectory should be a directoryinfo object
-    if not directory.Exists:
-        return
-    if len(directory.GetFiles()) == 0 and len(directory.GetDirectories()) == 0:
-        parent = directory.Parent
-        directory.Delete()
-        CleanDirectories(parent)
+
+
+def movecomic(comic, dupesdirectory, logfile):
+    ''' Moves the comic's file to the dump directory. Returns False if it could not be moved'''
+
+    if Path.Combine(dupesdirectory, comic[FILENAME]).lower() == comic[FILEPATH].lower():
+        logfile.write('---ALREADY IN THE DUMP DIRECTORY... '+ comic[FILENAME]+'\n')
+        return True
+
+    name = free_name(comic[FILENAME], lambda n: File.Exists(Path.Combine(dupesdirectory, n)))
+    fullpath = Path.Combine(dupesdirectory, name)
+    try:
+        File.Move(comic[FILEPATH], fullpath)
+        comic[BOOK].FilePath = fullpath            #update new file path
+    except Exception, ex:
+        logfile.write('ERROR: '+str(ex)+'\n')
+        logfile.flush()
+        MessageBox.Show('ERROR: '+ str(ex)+ " while trying to move " + comic[FILENAME], 'MOVE ERROR', MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+        return False
+
+    logfile.write('---MOVED... '+ comic[FILENAME])
+    if name != comic[FILENAME]:
+        logfile.write(' as ' + name)
+    logfile.write('\n')
+    return True
