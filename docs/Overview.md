@@ -24,7 +24,9 @@ The script works as follows:
 
   * if any rule would cause the group to get empty (delete all comics) the rule will be skipped
 
-  * files are moved to a dump directory and/or removed from library (see [UserConfiguration](UserConfiguration.md))
+  * a book whose file is missing (deleted or moved outside ComicRack, or on a drive that isn't connected) is left out before the rules run, so it can't be kept in place of a copy that exists. It stays in the library and is listed in the log as `MISSING`
+
+  * files are moved to a dump directory and/or removed from library (see [UserConfiguration](UserConfiguration.md)). If the dump directory already has a file with that name, the moved file gets a number: `Name (2).cbz`. A book whose file can't be moved stays in the library
 
 So far the script is at a very early stage with no fancy interface, so it requires some file editing to configure and set the rules... improvements will come, I hope.
 
