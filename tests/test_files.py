@@ -28,11 +28,11 @@ class DropMissingTest(unittest.TestCase):
 
     def test_missing_copy_leaves_no_group(self):
         a, b = comic('a.cbz'), comic('a (1).cbz')
-        self.assertEqual(self.drop([a, b], 'a (1).cbz'), ([], [b]))
+        self.assertEqual(self.drop([a, b], 'a (1).cbz'), ([], [(b, [a])]))
 
     def test_the_copies_that_exist_are_still_compared(self):
         a, b, c = comic('a.cbz'), comic('b.cbz'), comic('c.cbz')
-        self.assertEqual(self.drop([a, b, c], 'b.cbz'), ([[a, c]], [b]))
+        self.assertEqual(self.drop([a, b, c], 'b.cbz'), ([[a, c]], [(b, [a, c])]))
 
     def test_copies_linked_only_by_the_missing_one_are_split(self):
         # b shares a's ComicVine id and c's name; a and c have nothing in common.
@@ -40,7 +40,13 @@ class DropMissingTest(unittest.TestCase):
         b = comic('b.cbz', cvdb='5')
         c = comic('c.cbz')
         self.assertEqual(len(self.drop([a, b, c])[0][0]), 3)
-        self.assertEqual(self.drop([a, b, c], 'b.cbz'), ([], [b]))
+        groups, missing = self.drop([a, b, c], 'b.cbz')
+        self.assertEqual(groups, [])
+        self.assertEqual([(m, sorted(p[8] for p in copies)) for m, copies in missing], [(b, ['a.cbz', 'c.cbz'])])
+
+    def test_every_copy_missing(self):
+        a, b = comic('a.cbz'), comic('b.cbz')
+        self.assertEqual(self.drop([a, b], 'a.cbz', 'b.cbz'), ([], [(a, []), (b, [])]))
 
     def test_fileless_books_are_left_to_the_rules(self):
         a, b = comic('a.cbz'), comic('Fileless')
