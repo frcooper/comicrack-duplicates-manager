@@ -24,7 +24,7 @@ The script works as follows:
 
   * if any rule would cause the group to get empty (delete all comics) the rule will be skipped
 
-  * a book whose file is missing (deleted or moved outside ComicRack, or on a drive that isn't connected) is left out before the rules run, so it can't be kept in place of a copy that exists. It stays in the library and is listed in the log as `MISSING`
+  * a book whose file is missing (deleted or moved outside ComicRack, or on a drive that isn't connected) is left out before the rules run, so it can't be kept in place of a copy that exists. With `REMOVEFROMLIB` on, it is also removed from the library, but only when another copy of the issue exists and its drive is connected. The log lists it as `MISSING`
 
   * files are moved to a dump directory and/or removed from library (see [UserConfiguration](UserConfiguration.md)). If the dump directory already has a file with that name, the moved file gets a number: `Name (2).cbz`. A book whose file can't be moved stays in the library
 
@@ -76,7 +76,7 @@ There are a series of parameters you can configure. See [UserConfiguration](User
 
 ## Usage ##
 
-Select your comics in Comicrack, launch the script, and pray! The `logfile.log` file in the dump directory will tell you what happened!
+Select your comics in Comicrack, launch the script, and pray! The `logfile.log` file in the dump directory will tell you what happened! Logs from earlier runs are kept in its `logs` folder.
 
 See [TipsAndTricks](TipsAndTricks.md) for further help! And you can check also the threat in ComicRack for further discussion Discussion is provided in the ([comicrack support forum, archived](https://web.archive.org/web/20161013114923/http://comicrack.cyolito.com/forum/13-scripts/12076-duplicates-manager)).
 

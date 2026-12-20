@@ -30,7 +30,7 @@ from System.Windows.Forms import DialogResult, MessageBox, MessageBoxButtons, Me
 
 
 from itertools import groupby
-from dmFiles import drop_missing
+from dmFiles import drop_missing, free_name
 from dmGrouping import find_dupe_groups
 from dmPaths import dupes_directory
 from dmBookWrapper import *
@@ -97,7 +97,9 @@ def DuplicatesManager(books):
             return
     
     # UTF-8, so series and file names that aren't ASCII can be logged.
-    logfile = Utf8Log(Path.Combine(dupesdirectory, "logfile.log"))
+    logpath = Path.Combine(dupesdirectory, "logfile.log")
+    KeepOldLog(logpath)
+    logfile = Utf8Log(logpath)
     logfile.write('COMICRACK DUPLICATES MANAGER V '+VERSION+'\n\n')
     if copied:
         logfile.write(copied)
@@ -119,6 +121,16 @@ def DuplicatesManager(books):
     finally:
         logfile.close()
 
+
+
+def KeepOldLog(logpath):
+    '''Moves the last run's log to the logs folder next to it, named after when it ended.'''
+    if not File.Exists(logpath):
+        return
+    logs = Path.Combine(Path.GetDirectoryName(logpath), 'logs')
+    Directory.CreateDirectory(logs)
+    name = 'logfile ' + File.GetLastWriteTime(logpath).ToString('yyyy-MM-dd HHmmss') + '.log'
+    File.Move(logpath, Path.Combine(logs, free_name(name, lambda n: File.Exists(Path.Combine(logs, n)))))
 
 
 def CopyOldRulesFile():
@@ -209,10 +221,13 @@ def ProcessDuplicates(books, logfile, dupesdirectory):
         # Comics whose file is gone must not compete with the copies that exist
         dupe_groups, missing = drop_missing(dupe_groups, FILEPATH, File.Exists,
                                             lambda comics: find_dupe_groups(comics, SERIES, NUMBER, CVDB_ID))
+        missing_report = ''
         if missing:
-            logfile.write('Skipped '+str(len(missing))+' ecomics because their file is missing (they stay in the library):\n')
-            for comic in missing:
-                logfile.write('\tMISSING... '+comic[FILEPATH]+'\n')
+            logfile.write('\n============= Comics whose file is missing ===================================\n\n')
+            removed = removemissing(options, ComicRack, missing, logfile)
+            missing_report = (str(len(missing))+' comics have a missing file: '+str(removed)+' removed from the library, '
+                              +str(len(missing)-removed)+' kept\n')
+            logfile.write('\n'+missing_report+'\n')
 
         logfile.write('Found '+str(len(dupe_groups)) +' groups of dupes, with a total of '+ str(sum(len(g) for g in dupe_groups))+ ' ecomics.\n')
         if options["verbose"]:
@@ -309,7 +324,7 @@ def ProcessDuplicates(books, logfile, dupesdirectory):
 
 #### End report
     if options["summary"]:
-        MessageBox.Show('Script execution completed correctly on: '+ str(len(books))+ ' books.\n - '+str(len(missing))+' skipped because their file is missing (see the log).\n - '+str(len(dupe_groups))+' duplicated groups processed.\n - '+str(len(new_groups))+' duplicated groups remain.\n - '+str(remain_comics)+' comics remain', 'Success', MessageBoxButtons.OK, MessageBoxIcon.Information)
+        MessageBox.Show('Script execution completed correctly on: '+ str(len(books))+ ' books.\n - '+(missing_report and missing_report+' - ')+str(len(dupe_groups))+' duplicated groups processed.\n - '+str(len(new_groups))+' duplicated groups remain.\n - '+str(remain_comics)+' comics remain', 'Success', MessageBoxButtons.OK, MessageBoxIcon.Information)
     logfile.write('\n\n\n\ ########################################################### \n\n\n')
     logfile.write('Script execution completed correctly on: '+ str(len(books))+ ' books.\n'+str(len(dupe_groups))+' duplicated groups processed.\n'+str(len(new_groups))+' duplicated groups remain..\n'+str(remain_comics)+' comics remain')
 

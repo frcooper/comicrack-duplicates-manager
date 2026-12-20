@@ -655,6 +655,29 @@ def deletecomics(options, cr, deletelist, logfile):
     return
 
 
+def removemissing(options, cr, missing, logfile):
+    ''' Removes comics whose file is gone from the library, when another copy exists.
+    missing -> pairs of a comic and its existing copies (see dmFiles.drop_missing).
+    Returns how many were removed'''
+
+    removed = 0
+    for comic, copies in missing:
+        logfile.write('MISSING... ' + comic[FILEPATH] + '\n')
+        if not copies:
+            logfile.write('---KEPT IN LIBRARY (no other copy exists)... ' + comic[FILENAME] + '\n')
+        elif not Directory.Exists(Path.GetPathRoot(comic[FILEPATH])):
+            logfile.write('---KEPT IN LIBRARY (its drive is not connected)... ' + comic[FILENAME] + '\n')
+        elif options["removefromlib"]:
+            updateinfo(options, [comic], copies, logfile)
+            try:
+                cr.App.RemoveBook(comic[BOOK])
+                logfile.write('---REMOVED FROM LIBRARY... ' + comic[FILENAME] + '\n')
+                removed += 1
+            except:
+                logfile.write('---COULD NOT REMOVE FROM LIBRARY... ' + comic[FILENAME] + '\n')
+    return removed
+
+
 def movecomic(comic, dupesdirectory, logfile):
     ''' Moves the comic's file to the dump directory. Returns False if it could not be moved'''
 

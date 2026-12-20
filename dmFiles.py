@@ -18,14 +18,16 @@ def drop_missing(groups, path_index, exists, regroup):
     could keep it and move the copy that does exist. What is left of a group is
     grouped again, since the missing comic may have been the only link between
     the others. Fileless comics stay: the rules handle them.
-    Returns (groups, missing comics).'''
+    Returns (groups, missing), where missing pairs each missing comic with the
+    copies of it that exist (none when every copy is gone).'''
     result = []
     missing = []
     for group in groups:
         gone = [c for c in group if c[path_index] != FILELESS and not exists(c[path_index])]
         if gone:
-            missing.extend(gone)
-            result.extend(regroup([c for c in group if c not in gone]))
+            present = [c for c in group if c not in gone]
+            missing.extend([(c, present) for c in gone])
+            result.extend(regroup(present))
         else:
             result.append(group)
     return result, missing
